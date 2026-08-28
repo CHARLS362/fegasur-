@@ -59,13 +59,14 @@ export interface SaleTransaction {
   shiftId: string;
   tickets: {
     serialNumber: string;
-    categoryName: string;
+    categoryCode: TicketCategoryCode;
     price: number;
   }[];
   totalAmount: number;
   paymentMethod: PaymentMethod;
   amountReceived: number;
   changeGiven: number;
+  receiptNumber: string;
 }
 
 export interface CashierShift {
@@ -84,35 +85,28 @@ export interface CashierShift {
 export interface Gate {
   id: string;
   name: string;
-  location: string;
-  allowedCategories: TicketCategoryCode[];
+  type?: 'PEATONAL' | 'VEHICULAR' | 'PREFERENCIAL';
+  location?: string;
+  allowedCategories?: TicketCategoryCode[];
   totalEntries: number;
+  status?: 'OPERATIVA' | 'MANTENIMIENTO' | 'CERRADA';
   lastEntryAt?: string;
-  status: 'OPERATIVA' | 'MANTENIMIENTO' | 'CONGESTIONADA';
 }
 
 export interface ScanValidationResult {
   isValid: boolean;
   ticket?: Ticket;
-  code: 'ACCESS_GRANTED' | 'NOT_ACTIVATED' | 'ALREADY_USED' | 'REVOKED' | 'INVALID_HASH' | 'WRONG_GATE' | 'NOT_FOUND';
+  code: 'ACCESS_GRANTED' | 'NOT_ACTIVATED' | 'ALREADY_USED' | 'REVOKED' | 'NOT_FOUND' | 'WRONG_GATE';
   title: string;
   message: string;
   timestamp: string;
   gateId: string;
 }
 
-export type LedgerActionType = 
-  | 'BATCH_GENERATED'
-  | 'TICKET_ACTIVATED'
-  | 'TICKET_CONSUMED'
-  | 'TICKET_REVOKED'
-  | 'SHIFT_OPENED'
-  | 'SHIFT_CLOSED';
-
 export interface LedgerEntry {
   id: string;
   timestamp: string;
-  action: LedgerActionType;
+  action: 'BATCH_GENERATED' | 'TICKET_ACTIVATED' | 'TICKET_CONSUMED' | 'TICKET_REVOKED' | 'SHIFT_OPENED' | 'SHIFT_CLOSED';
   actor: string;
   serialNumber?: string;
   batchId?: string;
@@ -122,3 +116,15 @@ export interface LedgerEntry {
 }
 
 export type SystemModule = 'DESIGNER' | 'POS' | 'ACCESS' | 'LEDGER';
+
+// Roles in the System
+export type UserRole = 'ADMIN' | 'CASHIER' | 'GATE_CONTROLLER';
+
+export interface RoleConfig {
+  id: UserRole;
+  name: string;
+  tagline: string;
+  badgeLabel: string;
+  allowedModules: SystemModule[];
+  defaultModule: SystemModule;
+}

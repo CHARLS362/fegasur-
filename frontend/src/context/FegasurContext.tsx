@@ -7,15 +7,49 @@ import {
   PaymentMethod, 
   SystemModule, 
   ScanValidationResult,
-  Gate
+  Gate,
+  UserRole,
+  RoleConfig
 } from '../types';
 import { TICKET_CATEGORIES, GATES_CONFIG } from '../data/categories';
 import { getInitialTickets, getInitialLedger, getInitialShift } from '../data/initialData';
 import { generateBatchSerials, generateCryptoHash } from '../utils/crypto';
 import { sound } from '../utils/sound';
 
+export const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
+  ADMIN: {
+    id: 'ADMIN',
+    name: 'Administrador General',
+    tagline: 'Dirección Ferial • Lotes, Reportes y Auditoría',
+    badgeLabel: 'ADMINISTRADOR',
+    allowedModules: ['DESIGNER', 'LEDGER', 'ACCESS', 'POS'],
+    defaultModule: 'DESIGNER'
+  },
+  CASHIER: {
+    id: 'CASHIER',
+    name: 'Vendedor de Tickets',
+    tagline: 'Boletería • Cobro y Activación de Entradas',
+    badgeLabel: 'CAJERO / TAQUILLA',
+    allowedModules: ['POS'],
+    defaultModule: 'POS'
+  },
+  GATE_CONTROLLER: {
+    id: 'GATE_CONTROLLER',
+    name: 'Controlador de Puertas',
+    tagline: 'Molinete y Aforo del Campo Ferial',
+    badgeLabel: 'CONTROL DE ACCESO',
+    allowedModules: ['ACCESS'],
+    defaultModule: 'ACCESS'
+  }
+};
+
 interface FegasurContextType {
-  // Navigation & Role
+  // Role-Based Access Control
+  currentUserRole: UserRole;
+  setCurrentUserRole: (role: UserRole) => void;
+  currentRoleConfig: RoleConfig;
+
+  // Navigation
   activeModule: SystemModule;
   setActiveModule: (module: SystemModule) => void;
 
@@ -68,7 +102,23 @@ interface FegasurContextType {
 const FegasurContext = createContext<FegasurContextType | undefined>(undefined);
 
 export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeModule, setActiveModule] = useState<SystemModule>('POS');
+  // Role State
+  const [currentUserRole, setCurrentUserRoleState] = useState<UserRole>(() => {
+    const saved = localStorage.getItem('fegasur_role_v3');
+    return (saved as UserRole) || 'ADMIN';
+  });
+
+  const [activeModule, setActiveModule] = useState<SystemModule>(() => {
+    const role = (localStorage.getItem('fegasur_role_v3') as UserRole) || 'ADMIN';
+    return ROLE_CONFIGS[role]?.defaultModule || 'DESIGNER';
+  });
+
+  const setCurrentUserRole = (role: UserRole) => {
+    setCurrentUserRoleState(role);
+    localStorage.setItem('fegasur_role_v3', role);
+    const targetModule = ROLE_CONFIGS[role]?.defaultModule || 'POS';
+    setActiveModule(targetModule);
+  };
   
   // Load state or fallback to initial seed
   const [tickets, setTickets] = useState<Ticket[]>(() => {
@@ -131,7 +181,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLedger(prev => [newEntry, ...prev]);
   };
 
-  // 1. Batch Generator (Admin CU-02)
+  // 1. Batch Generator (Admin)
   const generateBatch = (categoryCode: TicketCategoryCode, prefix: string, startNum: number, count: number) => {
     const category = TICKET_CATEGORIES.find(c => c.id === categoryCode);
     const batchId = `BATCH-${Date.now().toString().slice(-6)}-${categoryCode.slice(0, 3)}`;
@@ -160,7 +210,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   };
 
-  // 2. Revoke Ticket (Admin / Supervisor CU-03)
+  // 2. Revoke Ticket (Admin / Supervisor)
   const revokeTicket = (serialNumber: string, reason: string, actor: string) => {
     const target = tickets.find(t => t.serialNumber.toLowerCase() === serialNumber.toLowerCase().trim());
     if (!target) return;
@@ -198,7 +248,6 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const cleanInput = scannedBarcodeOrSerial.trim().toLowerCase();
     const now = new Date().toISOString();
 
-    // Find ticket in pre-existence
     const targetIndex = tickets.findIndex(t => 
       t.serialNumber.toLowerCase() === cleanInput ||
       t.shortHash.toLowerCase() === cleanInput ||
@@ -216,7 +265,6 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const targetTicket = tickets[targetIndex];
 
-    // Check if already activated or used
     if (targetTicket.status === 'ACTIVADO') {
       sound.playError();
       return {
@@ -241,7 +289,6 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
       };
     }
 
-    // Verify category match if specified
     if (categoryCode && targetTicket.categoryCode !== categoryCode) {
       sound.playError();
       const catExpected = TICKET_CATEGORIES.find(c => c.id === categoryCode);
@@ -265,7 +312,6 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     updated[targetIndex] = activatedTicket;
     setTickets(updated);
 
-    // Update Shift Totals
     setActiveShift(prev => ({
       ...prev,
       totalTicketsSold: prev.totalTicketsSold + 1,
@@ -278,7 +324,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'TICKET_ACTIVATED',
       `Cajero: ${activeShift.cashierName} (${activeShift.posStation})`,
-      `Activación por escáner de barras en taquilla: Serie física ${targetTicket.serialNumber} (${TICKET_CATEGORIES.find(c => c.id === targetTicket.categoryCode)?.name}). Cobro: S/. ${targetTicket.price.toFixed(2)} vía ${paymentMethod}. Estado: PRE_EMITIDO -> ACTIVADO.`,
+      `Activación por escáner de barras en taquilla: Serie física ${targetTicket.serialNumber} (${TICKET_CATEGORIES.find(c => c.id === targetTicket.categoryCode)?.name}). Cobro: S/. ${targetTicket.price.toFixed(2)} vía ${paymentMethod}.`,
       targetTicket.serialNumber,
       targetTicket.batchId
     );
@@ -368,7 +414,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return { success: true, activatedTickets: activatedList, change };
   };
 
-  // Shift Management (CU-05, CU-08)
+  // Shift Management
   const openShift = (cashierName: string, station: string, initialCash: number) => {
     const newShift: CashierShift = {
       id: `SHIFT-${Date.now()}`,
@@ -393,12 +439,12 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'SHIFT_CLOSED',
       `Cajero: ${activeShift.cashierName}`,
-      `Cierre y arqueo de turno en ${activeShift.posStation}. Total Boletos: ${activeShift.totalTicketsSold}, Efectivo recaudado: S/. ${activeShift.totalCashSales.toFixed(2)}, Digital: S/. ${activeShift.totalDigitalSales.toFixed(2)}.`
+      `Cierre y arqueo de turno en ${activeShift.posStation}. Total Boletos: ${activeShift.totalTicketsSold}, Efectivo: S/. ${activeShift.totalCashSales.toFixed(2)}, Digital: S/. ${activeShift.totalDigitalSales.toFixed(2)}.`
     );
     setActiveShift(prev => ({ ...prev, isActive: false, closedAt: new Date().toISOString() }));
   };
 
-  // 5. Access Validator & Scanner (CU-09, CU-10, CU-11)
+  // 5. Access Validator & Scanner
   const validateTicketByCodeOrSerial = (input: string): ScanValidationResult => {
     const cleanInput = input.trim();
     const now = new Date().toISOString();
@@ -433,7 +479,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ticket: found,
         code: 'REVOKED',
         title: 'Boleto Inhabilitado / Dado de Baja',
-        message: `ALERTA DE SEGURIDAD: Serie ${found.serialNumber} dada de baja. Motivo registrado: "${found.revokedReason || 'Bloqueo preventivo'}". Acceso estrictamente prohibido.`,
+        message: `ALERTA DE SEGURIDAD: Serie ${found.serialNumber} dada de baja. Motivo: "${found.revokedReason || 'Bloqueo preventivo'}". Acceso estrictamente prohibido.`,
         timestamp: now,
         gateId: gate.id
       };
@@ -448,7 +494,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ticket: found,
         code: 'NOT_ACTIVATED',
         title: 'Boleto No Activado en Taquilla (Sin Pago)',
-        message: `El boleto físico ${found.serialNumber} está en estado PRE_EMITIDO. No fue escaneado ni activado con pago en ventanilla de taquilla. Acceso denegado.`,
+        message: `El boleto físico ${found.serialNumber} está en estado PRE_EMITIDO (sin vender). No fue activado con pago en taquilla. Acceso denegado.`,
         timestamp: now,
         gateId: gate.id
       };
@@ -548,9 +594,14 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     .filter(t => t.status === 'ACTIVADO' || t.status === 'INGRESADO')
     .reduce((sum, t) => sum + t.price, 0);
 
+  const currentRoleConfig = ROLE_CONFIGS[currentUserRole] || ROLE_CONFIGS.ADMIN;
+
   return (
     <FegasurContext.Provider
       value={{
+        currentUserRole,
+        setCurrentUserRole,
+        currentRoleConfig,
         activeModule,
         setActiveModule,
         tickets,
