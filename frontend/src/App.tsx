@@ -1,5 +1,5 @@
 import React from 'react';
-import { useFegasur } from './context/FegasurContext';
+import { FegasurProvider, useFegasur } from './context/FegasurContext';
 import { Header } from './components/layout/Header';
 import { Navigation } from './components/layout/Navigation';
 import { Footer } from './components/layout/Footer';
@@ -8,7 +8,7 @@ import { POSTerminalModule } from './components/modules/pos/POSTerminalModule';
 import { AccessControlModule } from './components/modules/access/AccessControlModule';
 import { FinancialLedgerModule } from './components/modules/ledger/FinancialLedgerModule';
 
-export const App: React.FC = () => {
+const AppContent: React.FC = () => {
   const { activeModule } = useFegasur();
 
   return (
@@ -30,6 +30,14 @@ export const App: React.FC = () => {
       {/* Institutional Footer */}
       <Footer />
     </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <FegasurProvider>
+      <AppContent />
+    </FegasurProvider>
   );
 };
 
