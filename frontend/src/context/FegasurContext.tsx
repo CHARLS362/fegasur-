@@ -9,9 +9,10 @@ import {
   ScanValidationResult,
   Gate,
   UserRole,
-  RoleConfig
+  RoleConfig,
+  TicketCategory
 } from '../types';
-import { TICKET_CATEGORIES, GATES_CONFIG } from '../data/categories';
+import { TICKET_CATEGORIES as initialCategories, GATES_CONFIG } from '../data/categories';
 import { getInitialTickets, getInitialLedger, getInitialShift } from '../data/initialData';
 import { generateBatchSerials, generateCryptoHash } from '../utils/crypto';
 import { sound } from '../utils/sound';
@@ -20,15 +21,15 @@ export const ROLE_CONFIGS: Record<UserRole, RoleConfig> = {
   ADMIN: {
     id: 'ADMIN',
     name: 'Administrador General',
-    tagline: 'Dirección Ferial • Lotes, Reportes y Auditoría',
+    tagline: 'Dirección Ferial • Lotes, Precios, Reportes y Analítica',
     badgeLabel: 'ADMINISTRADOR',
     allowedModules: ['DESIGNER', 'LEDGER', 'ACCESS', 'POS'],
-    defaultModule: 'DESIGNER'
+    defaultModule: 'LEDGER'
   },
   CASHIER: {
     id: 'CASHIER',
     name: 'Vendedor de Tickets',
-    tagline: 'Boletería • Cobro y Activación de Entradas',
+    tagline: 'Boletería • Cobro en Efectivo y Activación',
     badgeLabel: 'CAJERO / TAQUILLA',
     allowedModules: ['POS'],
     defaultModule: 'POS'
@@ -49,6 +50,10 @@ interface FegasurContextType {
   setCurrentUserRole: (role: UserRole) => void;
   currentRoleConfig: RoleConfig;
 
+  // Categories & Pricing Management (Admin)
+  categories: TicketCategory[];
+  updateCategoryPrice: (categoryCode: TicketCategoryCode, newPrice: number) => void;
+
   // Navigation
   activeModule: SystemModule;
   setActiveModule: (module: SystemModule) => void;
@@ -58,7 +63,7 @@ interface FegasurContextType {
   generateBatch: (categoryCode: TicketCategoryCode, prefix: string, startNum: number, count: number) => void;
   revokeTicket: (serialNumber: string, reason: string, actor: string) => void;
   
-  // POS & Cashier Barcode Activation Workflow
+  // POS & Cashier Barcode Activation Workflow (100% Cash Standard)
   activeShift: CashierShift;
   openShift: (cashierName: string, station: string, initialCash: number) => void;
   closeShift: () => void;
@@ -110,7 +115,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [activeModule, setActiveModule] = useState<SystemModule>(() => {
     const role = (localStorage.getItem('fegasur_role_v3') as UserRole) || 'ADMIN';
-    return ROLE_CONFIGS[role]?.defaultModule || 'DESIGNER';
+    return ROLE_CONFIGS[role]?.defaultModule || 'LEDGER';
   });
 
   const setCurrentUserRole = (role: UserRole) => {
@@ -118,6 +123,27 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     localStorage.setItem('fegasur_role_v3', role);
     const targetModule = ROLE_CONFIGS[role]?.defaultModule || 'POS';
     setActiveModule(targetModule);
+  };
+
+  // Categories & Pricing State
+  const [categories, setCategories] = useState<TicketCategory[]>(() => {
+    const saved = localStorage.getItem('fegasur_categories_v3');
+    return saved ? JSON.parse(saved) : initialCategories;
+  });
+
+  const updateCategoryPrice = (categoryCode: TicketCategoryCode, newPrice: number) => {
+    setCategories(prev => prev.map(cat => {
+      if (cat.id === categoryCode) {
+        return { ...cat, price: newPrice };
+      }
+      return cat;
+    }));
+
+    appendLedger(
+      'SHIFT_OPENED', // general config action
+      'Administrador General',
+      `Actualización de tarifa para "${categoryCode}": Nuevo precio S/. ${newPrice.toFixed(2)}.`
+    );
   };
   
   // Load state or fallback to initial seed
@@ -141,6 +167,10 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [lastScanResult, setLastScanResult] = useState<ScanValidationResult | null>(null);
 
   // Sync to local storage
+  useEffect(() => {
+    localStorage.setItem('fegasur_categories_v3', JSON.stringify(categories));
+  }, [categories]);
+
   useEffect(() => {
     localStorage.setItem('fegasur_tickets_v3', JSON.stringify(tickets));
   }, [tickets]);
@@ -183,7 +213,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // 1. Batch Generator (Admin)
   const generateBatch = (categoryCode: TicketCategoryCode, prefix: string, startNum: number, count: number) => {
-    const category = TICKET_CATEGORIES.find(c => c.id === categoryCode);
+    const category = categories.find(c => c.id === categoryCode);
     const batchId = `BATCH-${Date.now().toString().slice(-6)}-${categoryCode.slice(0, 3)}`;
     const items = generateBatchSerials(prefix, startNum, count);
 
@@ -204,7 +234,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'BATCH_GENERATED',
       'Administrador de Lotes',
-      `Emisión en lote de ${count} boletos físicos pre-existentes (${prefix}-${startNum.toString().padStart(5, '0')} al ${(startNum + count - 1).toString().padStart(5, '0')}) en estado PRE_EMITIDO. Categoría: ${category?.name}.`,
+      `Emisión en lote de ${count} boletos físicos pre-existentes (${prefix}-${startNum.toString().padStart(5, '0')} al ${(startNum + count - 1).toString().padStart(5, '0')}) en estado PRE_EMITIDO. Categoría: ${category?.name}. Precio unitario: S/. ${category?.price.toFixed(2)}.`,
       undefined,
       batchId
     );
@@ -238,11 +268,11 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   };
 
-  // 3. Direct Barcode Scan Activation for Pre-Existing Printed Tickets (Boletería POS)
+  // 3. Direct Barcode Scan Activation for Pre-Existing Printed Tickets (Boletería POS - Efectivo)
   const activateTicketByBarcodeScan = (
     scannedBarcodeOrSerial: string,
     categoryCode: TicketCategoryCode,
-    paymentMethod: PaymentMethod,
+    paymentMethod: PaymentMethod = 'EFECTIVO',
     amountPaid: number
   ): { success: boolean; message: string; activatedTicket?: Ticket } => {
     const cleanInput = scannedBarcodeOrSerial.trim().toLowerCase();
@@ -291,8 +321,8 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     if (categoryCode && targetTicket.categoryCode !== categoryCode) {
       sound.playError();
-      const catExpected = TICKET_CATEGORIES.find(c => c.id === categoryCode);
-      const catActual = TICKET_CATEGORIES.find(c => c.id === targetTicket.categoryCode);
+      const catExpected = categories.find(c => c.id === categoryCode);
+      const catActual = categories.find(c => c.id === targetTicket.categoryCode);
       return {
         success: false,
         message: `Discrepancia de categoría: El boleto físico escaneado es "${catActual?.name}", pero se está cobrando "${catExpected?.name}".`
@@ -305,7 +335,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
       status: 'ACTIVADO',
       activatedAt: now,
       activatedByCashier: activeShift.cashierName,
-      posPaymentMethod: paymentMethod
+      posPaymentMethod: 'EFECTIVO'
     };
 
     const updated = [...tickets];
@@ -315,8 +345,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setActiveShift(prev => ({
       ...prev,
       totalTicketsSold: prev.totalTicketsSold + 1,
-      totalCashSales: paymentMethod === 'EFECTIVO' ? prev.totalCashSales + targetTicket.price : prev.totalCashSales,
-      totalDigitalSales: paymentMethod !== 'EFECTIVO' ? prev.totalDigitalSales + targetTicket.price : prev.totalDigitalSales
+      totalCashSales: prev.totalCashSales + targetTicket.price
     }));
 
     sound.playCashierSale();
@@ -324,14 +353,14 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'TICKET_ACTIVATED',
       `Cajero: ${activeShift.cashierName} (${activeShift.posStation})`,
-      `Activación por escáner de barras en taquilla: Serie física ${targetTicket.serialNumber} (${TICKET_CATEGORIES.find(c => c.id === targetTicket.categoryCode)?.name}). Cobro: S/. ${targetTicket.price.toFixed(2)} vía ${paymentMethod}.`,
+      `Cobro en efectivo y activación por escáner de barras: Serie física ${targetTicket.serialNumber} (${categories.find(c => c.id === targetTicket.categoryCode)?.name}). Cobrado: S/. ${targetTicket.price.toFixed(2)} en Efectivo.`,
       targetTicket.serialNumber,
       targetTicket.batchId
     );
 
     return {
       success: true,
-      message: `¡Boleto ${targetTicket.serialNumber} activado exitosamente en tiempo real! Habilitado para ingreso a puerta.`,
+      message: `¡Boleto ${targetTicket.serialNumber} cobrado en efectivo y activado exitosamente en tiempo real! Habilitado para ingreso a puerta.`,
       activatedTicket
     };
   };
@@ -339,7 +368,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // 4. Multi-item POS Sale & Instant Activation
   const processSale = (
     items: { categoryCode: TicketCategoryCode; quantity: number }[],
-    paymentMethod: PaymentMethod,
+    paymentMethod: PaymentMethod = 'EFECTIVO',
     amountReceived: number
   ) => {
     let totalSale = 0;
@@ -348,7 +377,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const updatedTickets = [...tickets];
 
     items.forEach(item => {
-      const cat = TICKET_CATEGORIES.find(c => c.id === item.categoryCode);
+      const cat = categories.find(c => c.id === item.categoryCode);
       const price = cat?.price || 15;
       totalSale += price * item.quantity;
 
@@ -364,7 +393,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
             status: 'ACTIVADO',
             activatedAt: now,
             activatedByCashier: activeShift.cashierName,
-            posPaymentMethod: paymentMethod
+            posPaymentMethod: 'EFECTIVO'
           };
           updatedTickets[existingIndex] = activated;
           activatedList.push(activated);
@@ -385,7 +414,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
             createdAt: now,
             activatedAt: now,
             activatedByCashier: activeShift.cashierName,
-            posPaymentMethod: paymentMethod
+            posPaymentMethod: 'EFECTIVO'
           };
           updatedTickets.unshift(newTicket);
           activatedList.push(newTicket);
@@ -398,8 +427,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setActiveShift(prev => ({
       ...prev,
       totalTicketsSold: prev.totalTicketsSold + activatedList.length,
-      totalCashSales: paymentMethod === 'EFECTIVO' ? prev.totalCashSales + totalSale : prev.totalCashSales,
-      totalDigitalSales: paymentMethod !== 'EFECTIVO' ? prev.totalDigitalSales + totalSale : prev.totalDigitalSales
+      totalCashSales: prev.totalCashSales + totalSale
     }));
 
     sound.playCashierSale();
@@ -407,7 +435,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'TICKET_ACTIVATED',
       `Cajero: ${activeShift.cashierName} (${activeShift.posStation})`,
-      `Venta completada de ${activatedList.length} boletos por un total de S/. ${totalSale.toFixed(2)} vía ${paymentMethod}. Series activadas: ${activatedList.map(t => t.serialNumber).join(', ')}.`
+      `Cobro en efectivo de ${activatedList.length} boletos por un total de S/. ${totalSale.toFixed(2)}. Series activadas: ${activatedList.map(t => t.serialNumber).join(', ')}.`
     );
 
     const change = Math.max(0, amountReceived - totalSale);
@@ -431,7 +459,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'SHIFT_OPENED',
       `Cajero: ${cashierName}`,
-      `Apertura de turno en ${station} con fondo inicial de S/. ${initialCash.toFixed(2)}.`
+      `Apertura de turno en ${station} con fondo inicial en efectivo de S/. ${initialCash.toFixed(2)}.`
     );
   };
 
@@ -439,7 +467,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'SHIFT_CLOSED',
       `Cajero: ${activeShift.cashierName}`,
-      `Cierre y arqueo de turno en ${activeShift.posStation}. Total Boletos: ${activeShift.totalTicketsSold}, Efectivo: S/. ${activeShift.totalCashSales.toFixed(2)}, Digital: S/. ${activeShift.totalDigitalSales.toFixed(2)}.`
+      `Cierre y arqueo de turno en ${activeShift.posStation}. Total Boletos: ${activeShift.totalTicketsSold}, Efectivo total recaudado: S/. ${activeShift.totalCashSales.toFixed(2)}.`
     );
     setActiveShift(prev => ({ ...prev, isActive: false, closedAt: new Date().toISOString() }));
   };
@@ -494,7 +522,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ticket: found,
         code: 'NOT_ACTIVATED',
         title: 'Boleto No Activado en Taquilla (Sin Pago)',
-        message: `El boleto físico ${found.serialNumber} está en estado PRE_EMITIDO (sin vender). No fue activado con pago en taquilla. Acceso denegado.`,
+        message: `El boleto físico ${found.serialNumber} está en estado PRE_EMITIDO (sin vender). No fue cobrado en efectivo en taquilla. Acceso denegado.`,
         timestamp: now,
         gateId: gate.id
       };
@@ -517,7 +545,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return res;
     }
 
-    const cat = TICKET_CATEGORIES.find(c => c.id === found.categoryCode);
+    const cat = categories.find(c => c.id === found.categoryCode);
     if (cat && !cat.allowedGates.includes(gate.id)) {
       sound.playError();
       const res: ScanValidationResult = {
@@ -533,7 +561,6 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return res;
     }
 
-    // SUCCESS: Authorize and mark INGRESADO
     sound.playSuccess();
     
     setTickets(prev => prev.map(t => {
@@ -559,7 +586,7 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendLedger(
       'TICKET_CONSUMED',
       `Validador: ${gate.name}`,
-      `Acceso concedido a serie física activada ${found.serialNumber} (${cat?.name}). Estado: ACTIVADO -> INGRESADO.`,
+      `Acceso concedido a serie física activada ${found.serialNumber} (${cat?.name}).`,
       found.serialNumber,
       found.batchId
     );
@@ -602,6 +629,8 @@ export const FegasurProvider: React.FC<{ children: React.ReactNode }> = ({ child
         currentUserRole,
         setCurrentUserRole,
         currentRoleConfig,
+        categories,
+        updateCategoryPrice,
         activeModule,
         setActiveModule,
         tickets,

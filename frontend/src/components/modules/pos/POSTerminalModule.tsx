@@ -1,26 +1,25 @@
 import React, { useState } from 'react';
 import { useFegasur } from '../../../context/FegasurContext';
-import { TICKET_CATEGORIES } from '../../../data/categories';
-import { TicketCategoryCode, PaymentMethod, Ticket } from '../../../types';
+import { TicketCategoryCode, Ticket } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
 import { TicketPrintModal } from '../../ticket/TicketPrintModal';
 import { 
   ShoppingBag, 
-  CreditCard, 
   Banknote, 
-  QrCode, 
   Printer, 
   UserCheck, 
   ScanBarcode, 
   ArrowRight, 
   Zap,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  RotateCcw
 } from 'lucide-react';
 
 export const POSTerminalModule: React.FC = () => {
   const { 
     tickets, 
+    categories,
     activeShift, 
     closeShift, 
     activateTicketByBarcodeScan, 
@@ -29,7 +28,6 @@ export const POSTerminalModule: React.FC = () => {
 
   // Workflow State
   const [selectedCategoryCode, setSelectedCategoryCode] = useState<TicketCategoryCode>('VIP_GANADERO');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('EFECTIVO');
   const [cashReceived, setCashReceived] = useState<number>(0);
   
   // Barcode input for physical ticket
@@ -48,7 +46,7 @@ export const POSTerminalModule: React.FC = () => {
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printModalTickets, setPrintModalTickets] = useState<Ticket[]>([]);
 
-  const selectedCategory = TICKET_CATEGORIES.find(c => c.id === selectedCategoryCode) || TICKET_CATEGORIES[0];
+  const selectedCategory = categories.find(c => c.id === selectedCategoryCode) || categories[0];
   const ticketPrice = selectedCategory.price;
   const changeGiven = Math.max(0, cashReceived - ticketPrice);
 
@@ -68,7 +66,7 @@ export const POSTerminalModule: React.FC = () => {
       const res = activateTicketByBarcodeScan(
         code.trim(),
         selectedCategoryCode,
-        paymentMethod,
+        'EFECTIVO',
         ticketPrice
       );
 
@@ -91,15 +89,15 @@ export const POSTerminalModule: React.FC = () => {
       {/* Compact Top Bar */}
       <div className="px-5 py-3 rounded-2xl bg-white border border-stone-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200">
-            <ShoppingBag size={18} />
+          <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <Banknote size={18} />
           </div>
           <div>
             <h1 className="text-base sm:text-lg font-black font-display text-slate-900 tracking-tight leading-none">
-              Venta en Taquilla & Activación con Código de Barras
+              Venta de Entradas en Efectivo & Activación con Código de Barras
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              1. Selecciona la entrada • 2. Valida el cobro • 3. Escanea el boleto físico para habilitar el ingreso
+              1. Selecciona la entrada • 2. Recibe el efectivo y entrega el vuelto • 3. Escanea el código de barras para habilitar el boleto
             </p>
           </div>
         </div>
@@ -133,7 +131,7 @@ export const POSTerminalModule: React.FC = () => {
                   1
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Tipo de Entrada
+                  Tipo de Entrada a Vender
                 </h3>
               </div>
               <span className="text-[11px] text-slate-500 font-medium">
@@ -143,7 +141,7 @@ export const POSTerminalModule: React.FC = () => {
 
             {/* Category Cards */}
             <div className="space-y-2">
-              {TICKET_CATEGORIES.map(cat => {
+              {categories.map(cat => {
                 const isSelected = selectedCategoryCode === cat.id;
                 const stockCount = tickets.filter(t => t.categoryCode === cat.id && t.status === 'PRE_EMITIDO').length;
                 
@@ -189,13 +187,13 @@ export const POSTerminalModule: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-2 rounded-xl bg-stone-50 border border-stone-200 text-[11px] text-slate-600 font-medium flex items-center justify-between">
+          <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-[11px] text-slate-600 font-medium flex items-center justify-between">
             <span>Entrada seleccionada:</span>
             <span className="font-bold text-slate-900">{selectedCategory.shortName}</span>
           </div>
         </div>
 
-        {/* Column 2 (3/12): Step 2 - Payment & Quick Change */}
+        {/* Column 2 (3/12): Step 2 - 100% Cash Counter & Change Calculator */}
         <div className="lg:col-span-3 p-4 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-stone-100 pb-2">
@@ -204,101 +202,66 @@ export const POSTerminalModule: React.FC = () => {
                   2
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Forma de Cobro
+                  Cobro en Efectivo
                 </h3>
               </div>
-              <span className="text-xs font-black font-display text-emerald-900">
-                {formatCurrency(ticketPrice)}
+              <span className="text-xs font-bold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                SOLO EFECTIVO
               </span>
             </div>
 
-            {/* Payment Method Selector */}
-            <div className="grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('EFECTIVO')}
-                className={`p-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition ${
-                  paymentMethod === 'EFECTIVO'
-                    ? 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-2xs'
-                    : 'bg-stone-50 border-stone-200 text-slate-700 hover:border-stone-300'
-                }`}
-              >
-                <Banknote size={16} className="text-emerald-700" />
-                <span className="text-[11px]">Efectivo</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('YAPE_PLIN')}
-                className={`p-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition ${
-                  paymentMethod === 'YAPE_PLIN'
-                    ? 'bg-purple-50 border-purple-500 text-purple-950 shadow-2xs'
-                    : 'bg-stone-50 border-stone-200 text-slate-700 hover:border-stone-300'
-                }`}
-              >
-                <QrCode size={16} className="text-purple-700" />
-                <span className="text-[11px]">Yape</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setPaymentMethod('TARJETA_POS')}
-                className={`p-2 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition ${
-                  paymentMethod === 'TARJETA_POS'
-                    ? 'bg-blue-50 border-blue-500 text-blue-950 shadow-2xs'
-                    : 'bg-stone-50 border-stone-200 text-slate-700 hover:border-stone-300'
-                }`}
-              >
-                <CreditCard size={16} className="text-blue-700" />
-                <span className="text-[11px]">Tarjeta</span>
-              </button>
+            {/* Price Display */}
+            <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 text-center">
+              <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider block">Total a Cobrar</span>
+              <span className="text-2xl font-black font-display text-emerald-950">{formatCurrency(ticketPrice)}</span>
             </div>
 
             {/* Cash change calculator */}
-            {paymentMethod === 'EFECTIVO' ? (
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-700">Monto Recibido:</span>
-                  <input
-                    type="number"
-                    value={cashReceived || ''}
-                    onChange={e => setCashReceived(Number(e.target.value))}
-                    placeholder={`S/. ${ticketPrice.toFixed(2)}`}
-                    className="w-24 px-2 py-1 rounded-lg bg-white border border-stone-300 text-right font-bold text-xs text-slate-900 focus:outline-none focus:border-emerald-600"
-                  />
-                </div>
+            <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-slate-700">Efectivo Recibido:</span>
+                <input
+                  type="number"
+                  value={cashReceived || ''}
+                  onChange={e => setCashReceived(Number(e.target.value))}
+                  placeholder={`S/. ${ticketPrice.toFixed(2)}`}
+                  className="w-24 px-2 py-1 rounded-lg bg-white border border-stone-300 text-right font-bold text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
+                />
+              </div>
 
-                {/* Quick Bills Buttons */}
+              {/* Quick Bills / Monedas Selector */}
+              <div>
+                <span className="text-[10px] text-slate-500 font-medium block mb-1">Billetes Rápidos:</span>
                 <div className="grid grid-cols-4 gap-1">
-                  {[20, 50, 100, ticketPrice].map((val, idx) => (
+                  {[ticketPrice, 20, 50, 100].map((val, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setCashReceived(val)}
-                      className="py-1 rounded bg-white hover:bg-stone-100 border border-stone-200 text-[10px] font-bold text-slate-700"
+                      className={`py-1 rounded-lg border text-[10px] font-bold transition ${
+                        cashReceived === val 
+                          ? 'bg-emerald-700 border-emerald-700 text-white shadow-2xs' 
+                          : 'bg-white hover:bg-stone-100 border-stone-200 text-slate-700'
+                      }`}
                     >
                       S/. {val}
                     </button>
                   ))}
                 </div>
+              </div>
 
-                <div className="flex items-center justify-between text-xs pt-1.5 border-t border-stone-200 font-mono">
-                  <span className="text-slate-600 font-sans text-[11px]">Vuelto al cliente:</span>
-                  <span className="font-black text-amber-900 text-sm">
-                    {formatCurrency(changeGiven)}
-                  </span>
-                </div>
+              {/* Change Calculation Display */}
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-stone-200 font-mono">
+                <span className="text-slate-600 font-sans text-[11px] font-semibold">Vuelto al cliente:</span>
+                <span className="font-black text-amber-900 text-base">
+                  {formatCurrency(changeGiven)}
+                </span>
               </div>
-            ) : (
-              <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-200 text-center text-xs text-purple-950 font-medium">
-                Listo para cobrar S/. {ticketPrice.toFixed(2)} vía transferencia o tarjeta.
-              </div>
-            )}
+            </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-            <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider block">Total a Cobrar</span>
-            <span className="text-xl font-black font-display text-emerald-950">{formatCurrency(ticketPrice)}</span>
+          <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-medium text-center">
+            Verifica los billetes antes de activar el boleto.
           </div>
         </div>
 
@@ -362,7 +325,7 @@ export const POSTerminalModule: React.FC = () => {
               <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
                 {preEmittedStock.length === 0 ? (
                   <div className="text-[10px] text-slate-400 py-1">
-                    No quedan boletos en talonario. Genera un lote en Módulo 1.
+                    No quedan boletos en talonario. Solicita lotes al Administrador.
                   </div>
                 ) : (
                   preEmittedStock.slice(0, 6).map(t => (
@@ -401,7 +364,7 @@ export const POSTerminalModule: React.FC = () => {
 
                 <div className="space-y-0.5 flex-1">
                   <h4 className="text-xs font-bold uppercase tracking-wider">
-                    {activationResult.success ? '¡Entrada Activada con Éxito!' : 'Error de Activación'}
+                    {activationResult.success ? '¡Entrada Cobrada y Activada en Efectivo!' : 'Error de Activación'}
                   </h4>
                   <p className="text-[11px] font-medium">
                     {activationResult.message}
@@ -454,7 +417,7 @@ export const POSTerminalModule: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white border border-stone-300 rounded-2xl p-5 shadow-2xl space-y-4">
             <h3 className="text-base font-bold font-display text-slate-900">
-              Resumen y Cierre de Caja
+              Arqueo de Efectivo en Caja
             </h3>
 
             <div className="space-y-2 text-xs text-slate-800">
@@ -463,19 +426,15 @@ export const POSTerminalModule: React.FC = () => {
                 <span className="font-bold text-slate-900">{activeShift.cashierName}</span>
               </div>
               <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                <span className="text-slate-600">Dinero inicial en caja:</span>
+                <span className="text-slate-600">Fondo Inicial en Efectivo:</span>
                 <span className="text-slate-900 font-bold">{formatCurrency(activeShift.initialCash)}</span>
               </div>
               <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                <span className="text-slate-600">Total cobrado en efectivo:</span>
+                <span className="text-slate-600">Total Recaudado en Efectivo:</span>
                 <span className="text-emerald-900 font-bold">{formatCurrency(activeShift.totalCashSales)}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                <span className="text-slate-600">Total cobrado digital (Yape / POS):</span>
-                <span className="text-purple-900 font-bold">{formatCurrency(activeShift.totalDigitalSales)}</span>
-              </div>
               <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm">
-                <span className="text-slate-700 font-semibold">Total de entradas vendidas:</span>
+                <span className="text-slate-700 font-semibold">Total de Boletos Vendidos:</span>
                 <span className="font-bold text-amber-900">{activeShift.totalTicketsSold} entradas</span>
               </div>
             </div>
@@ -486,7 +445,7 @@ export const POSTerminalModule: React.FC = () => {
                 onClick={() => setIsShiftModalOpen(false)}
                 className="flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-semibold text-slate-700 transition border border-stone-300"
               >
-                Volver
+                Volver a Ventanilla
               </button>
               <button
                 type="button"
@@ -496,7 +455,7 @@ export const POSTerminalModule: React.FC = () => {
                 }}
                 className="flex-1 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold text-white transition shadow-2xs"
               >
-                Cerrar Turno
+                Cerrar Turno (Arqueo)
               </button>
             </div>
           </div>
