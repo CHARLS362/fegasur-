@@ -6,8 +6,8 @@ import {
   ShoppingBag, 
   DoorOpen, 
   BarChart3, 
-  ChevronDown,
-  Sparkles
+  ShieldCheck,
+  ChevronRight
 } from 'lucide-react';
 
 export const Navigation: React.FC = () => {
@@ -16,79 +16,100 @@ export const Navigation: React.FC = () => {
   const navItems: { 
     id: SystemModule; 
     title: string; 
+    description: string;
     icon: React.ReactNode; 
-    badgeText?: string;
-    hasDropdown?: boolean;
+    badgeText: string;
   }[] = [
     {
       id: 'POS',
       title: 'Venta de Entradas',
-      icon: <ShoppingBag size={15} />,
+      description: 'Cobro y escáner de barras',
+      icon: <ShoppingBag size={16} />,
       badgeText: `${ticketsByStatus.activados} vendidas`
     },
     {
       id: 'ACCESS',
       title: 'Control de Puertas',
-      icon: <DoorOpen size={15} />,
+      description: 'Ingreso en molinetes y aforo',
+      icon: <DoorOpen size={16} />,
       badgeText: `${ticketsByStatus.ingresados} adentro`
     },
     {
       id: 'DESIGNER',
       title: 'Talonarios e Impresión',
-      icon: <Printer size={15} />,
+      description: 'Diseño y emisión de lotes',
+      icon: <Printer size={16} />,
       badgeText: `${ticketsByStatus.preEmitidos} disp.`
     },
     {
       id: 'LEDGER',
       title: 'Caja y Reportes',
-      icon: <BarChart3 size={15} />,
+      description: 'Recaudación y arqueos',
+      icon: <BarChart3 size={16} />,
       badgeText: `S/. ${totalRevenue.toLocaleString()}`
     }
   ];
 
   return (
-    <div className="w-full flex justify-center py-2.5 px-4 sticky top-[57px] z-30 pointer-events-none">
-      {/* Floating Pill Capsule Bar */}
-      <nav className="pointer-events-auto bg-gradient-to-r from-fegasur-emerald-950 via-slate-900 to-fegasur-emerald-950 text-white p-1.5 rounded-full shadow-xl border border-amber-400/30 backdrop-blur-lg flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar max-w-fit transition-all duration-300 ring-1 ring-black/20">
-        
-        {navItems.map(item => {
-          const isActive = activeModule === item.id;
+    <div className="w-full bg-gradient-to-r from-fegasur-emerald-950 via-slate-900 to-fegasur-emerald-950 border-b border-amber-400/30 shadow-md text-white">
+      <div className="max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-7">
+        <nav className="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar py-2">
           
-          return (
-            <button
-              key={item.id}
-              onClick={() => setActiveModule(item.id)}
-              className={`relative px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-all duration-200 whitespace-nowrap select-none ${
-                isActive
-                  ? 'bg-emerald-600 text-white font-bold shadow-md shadow-emerald-950/50 ring-2 ring-emerald-400/40 scale-105'
-                  : 'text-slate-200 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              {/* Icon */}
-              <span className={`transition-transform duration-200 ${isActive ? 'scale-110 text-amber-300' : 'text-emerald-400'}`}>
-                {item.icon}
-              </span>
+          {/* Linear Items Array (Spanning width) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap">
+            {navItems.map(item => {
+              const isActive = activeModule === item.id;
+              
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveModule(item.id)}
+                  className={`group relative px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-all duration-150 select-none whitespace-nowrap border ${
+                    isActive
+                      ? 'bg-emerald-600 border-emerald-400/60 text-white font-bold shadow-sm shadow-emerald-950/60 ring-2 ring-emerald-400/30'
+                      : 'bg-white/5 border-white/10 text-slate-200 hover:text-white hover:bg-white/10 hover:border-white/20'
+                  }`}
+                >
+                  {/* Icon */}
+                  <span className={`p-1 rounded-lg transition-transform ${
+                    isActive ? 'bg-emerald-900/60 text-amber-300' : 'bg-white/5 text-emerald-400 group-hover:text-amber-300'
+                  }`}>
+                    {item.icon}
+                  </span>
 
-              {/* Title */}
-              <span className="tracking-tight text-xs">
-                {item.title}
-              </span>
+                  {/* Title & Short Description */}
+                  <div className="flex flex-col text-left">
+                    <span className="text-xs tracking-tight font-display leading-tight">
+                      {item.title}
+                    </span>
+                    <span className={`text-[10px] leading-none mt-0.5 ${
+                      isActive ? 'text-emerald-100 font-medium' : 'text-slate-400'
+                    }`}>
+                      {item.description}
+                    </span>
+                  </div>
 
-              {/* Dynamic Badge */}
-              {item.badgeText && (
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold tracking-tight ${
-                  isActive 
-                    ? 'bg-emerald-950/80 text-emerald-200 border border-emerald-400/30' 
-                    : 'bg-white/10 text-slate-300 border border-white/10'
-                }`}>
-                  {item.badgeText}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                  {/* Metric Pill Badge */}
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-tight ml-1 ${
+                    isActive 
+                      ? 'bg-emerald-950/90 text-emerald-200 border border-emerald-400/40' 
+                      : 'bg-black/30 text-slate-300 border border-white/10'
+                  }`}>
+                    {item.badgeText}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-      </nav>
+          {/* Right Status Indicator */}
+          <div className="hidden xl:flex items-center gap-2 pl-4 border-l border-white/10 text-xs text-slate-300 font-medium shrink-0">
+            <ShieldCheck size={16} className="text-emerald-400" />
+            <span>Sistema Centralizado FEGASUR 2026</span>
+          </div>
+
+        </nav>
+      </div>
     </div>
   );
 };
