@@ -22,98 +22,97 @@ export const Navigation: React.FC = () => {
     {
       id: 'DESIGNER',
       title: 'Talonarios e Impresión',
-      description: 'Diseñar y crear boletos físicos',
-      icon: <Printer size={18} />,
-      badgeText: `${ticketsByStatus.preEmitidos} disponibles`
+      description: 'Diseñar y emitir boletos',
+      icon: <Printer size={16} />,
+      badgeText: `${ticketsByStatus.preEmitidos} disp.`
     },
     {
       id: 'POS',
       title: 'Venta de Entradas',
-      description: 'Cobrar y activar con código de barras',
-      icon: <ShoppingBag size={18} />,
+      description: 'Cobro y escáner de barras',
+      icon: <ShoppingBag size={16} />,
       badgeText: `${ticketsByStatus.activados} vendidas`
     },
     {
       id: 'ACCESS',
       title: 'Control de Puertas',
-      description: 'Escanear entradas para el ingreso',
-      icon: <DoorOpen size={18} />,
+      description: 'Validar ingreso en molinetes',
+      icon: <DoorOpen size={16} />,
       badgeText: `${ticketsByStatus.ingresados} adentro`
     },
     {
       id: 'LEDGER',
       title: 'Caja y Reportes',
-      description: 'Dinero recaudado y movimientos',
-      icon: <BarChart3 size={18} />,
+      description: 'Recaudación y finanzas',
+      icon: <BarChart3 size={16} />,
       badgeText: `S/. ${totalRevenue.toLocaleString()}`
     }
   ];
 
   return (
-    <div className="bg-white border-b border-stone-200/90 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <nav className="flex items-center justify-between gap-4 overflow-x-auto no-scrollbar py-2">
+    <div className="bg-white border-b border-stone-200/90 shadow-2xs">
+      <div className="max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-7">
+        <nav className="flex items-center justify-between gap-3 overflow-x-auto no-scrollbar py-1.5">
           
-          {/* Nav items */}
-          <div className="flex items-center gap-2">
+          {/* Nav Items Grid */}
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
             {navItems.map(item => {
               const isActive = activeModule === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveModule(item.id)}
-                  className={`group relative px-4 py-3 rounded-2xl transition-all duration-200 text-left flex items-center gap-3.5 border ${
+                  className={`group relative px-3.5 py-2 rounded-xl transition-all duration-150 text-left flex items-center gap-2.5 border ${
                     isActive
                       ? 'bg-emerald-50/90 border-emerald-500/80 text-emerald-950 shadow-xs'
-                      : 'bg-transparent border-transparent text-slate-600 hover:bg-stone-50 hover:text-slate-900'
+                      : 'bg-stone-50/60 border-stone-200/70 text-slate-700 hover:bg-stone-100 hover:border-stone-300'
                   }`}
                 >
                   {/* Icon */}
-                  <div className={`p-2.5 rounded-xl transition-all ${
+                  <div className={`p-1.5 rounded-lg transition-all ${
                     isActive 
-                      ? 'bg-emerald-700 text-white shadow-xs scale-105' 
-                      : 'bg-stone-100 text-slate-600 group-hover:text-slate-900 group-hover:bg-stone-200'
+                      ? 'bg-emerald-700 text-white shadow-2xs' 
+                      : 'bg-stone-200/80 text-slate-700 group-hover:bg-stone-300'
                   }`}>
                     {item.icon}
                   </div>
 
-                  {/* Title & Human Description */}
+                  {/* Title & Description */}
                   <div className="flex flex-col">
                     <div className="flex items-center gap-2">
-                      <span className={`text-sm font-bold font-display tracking-tight ${
+                      <span className={`text-xs font-bold font-display tracking-tight leading-none ${
                         isActive ? 'text-emerald-950 font-black' : 'text-slate-800'
                       }`}>
                         {item.title}
                       </span>
                       
-                      {/* Metric Chip */}
-                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                      <span className={`px-1.5 py-0.2 rounded text-[10px] font-semibold ${
                         isActive 
-                          ? 'bg-emerald-200/80 text-emerald-950 font-bold' 
-                          : 'bg-stone-100 text-slate-600 border border-stone-200'
+                          ? 'bg-emerald-200/90 text-emerald-950 font-bold' 
+                          : 'bg-white text-slate-600 border border-stone-200'
                       }`}>
                         {item.badgeText}
                       </span>
                     </div>
 
-                    <span className="text-xs text-slate-500 font-medium mt-0.5">
+                    <span className="text-[10px] text-slate-500 font-medium leading-tight mt-0.5">
                       {item.description}
                     </span>
                   </div>
 
-                  {/* Active bottom line */}
+                  {/* Bottom line */}
                   {isActive && (
-                    <div className="absolute -bottom-2 left-4 right-4 h-0.5 bg-emerald-700 rounded-full" />
+                    <div className="absolute -bottom-1.5 left-3 right-3 h-0.5 bg-emerald-700 rounded-full" />
                   )}
                 </button>
               );
             })}
           </div>
 
-          {/* Right: Security & Reliability text */}
-          <div className="hidden xl:flex items-center gap-2 pl-4 border-l border-stone-200 text-xs text-slate-500 font-medium">
-            <ShieldCheck size={16} className="text-emerald-700" />
-            <span>Sistema Seguro FEGASUR</span>
+          {/* Right Indicator */}
+          <div className="hidden xl:flex items-center gap-1.5 pl-3 text-[11px] text-slate-500 font-medium shrink-0">
+            <ShieldCheck size={14} className="text-emerald-700" />
+            <span>Sistema Centralizado FEGASUR</span>
           </div>
 
         </nav>

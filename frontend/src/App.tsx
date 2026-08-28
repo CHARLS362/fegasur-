@@ -1,5 +1,5 @@
 import React from 'react';
-import { FegasurProvider, useFegasur } from './context/FegasurContext';
+import { useFegasur } from './context/FegasurContext';
 import { Header } from './components/layout/Header';
 import { Navigation } from './components/layout/Navigation';
 import { Footer } from './components/layout/Footer';
@@ -8,30 +8,29 @@ import { POSTerminalModule } from './components/modules/pos/POSTerminalModule';
 import { AccessControlModule } from './components/modules/access/AccessControlModule';
 import { FinancialLedgerModule } from './components/modules/ledger/FinancialLedgerModule';
 
-const MainContent: React.FC = () => {
+export const App: React.FC = () => {
   const { activeModule } = useFegasur();
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 min-h-[calc(100vh-220px)]">
-      {activeModule === 'DESIGNER' && <TicketDesignerModule />}
-      {activeModule === 'POS' && <POSTerminalModule />}
-      {activeModule === 'ACCESS' && <AccessControlModule />}
-      {activeModule === 'LEDGER' && <FinancialLedgerModule />}
-    </main>
+    <div className="min-h-screen flex flex-col bg-stone-100/70 font-sans text-slate-900 selection:bg-amber-200 selection:text-amber-950">
+      {/* Top Header */}
+      <Header />
+      
+      {/* Sleek Sub-Navigation */}
+      <Navigation />
+
+      {/* Main Full-Width Application Viewport */}
+      <main className="flex-1 w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-7 py-4">
+        {activeModule === 'DESIGNER' && <TicketDesignerModule />}
+        {activeModule === 'POS' && <POSTerminalModule />}
+        {activeModule === 'ACCESS' && <AccessControlModule />}
+        {activeModule === 'LEDGER' && <FinancialLedgerModule />}
+      </main>
+
+      {/* Institutional Footer */}
+      <Footer />
+    </div>
   );
 };
-
-export function App() {
-  return (
-    <FegasurProvider>
-      <div className="min-h-screen flex flex-col bg-stone-50/80 text-slate-900 selection:bg-emerald-600 selection:text-white font-sans">
-        <Header />
-        <Navigation />
-        <MainContent />
-        <Footer />
-      </div>
-    </FegasurProvider>
-  );
-}
 
 export default App;
