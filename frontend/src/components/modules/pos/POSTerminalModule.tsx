@@ -272,7 +272,7 @@ export const POSTerminalModule: React.FC = () => {
 
         </div>
 
-        {/* Right Column (6/12): Step 3 */}
+        {/* Right Column (6/12): Step 3 - Light Theme Barcode Scanner Viewport */}
         <div className="lg:col-span-6 space-y-6">
           
           <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-5">
@@ -294,14 +294,16 @@ export const POSTerminalModule: React.FC = () => {
               Toma el boleto físico del talonario y <strong>pásalo por la lectora de código de barras</strong> para activarlo en tiempo real:
             </p>
 
-            {/* Barcode Scanner Gun Simulation Viewport */}
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-stone-900 via-stone-950 to-stone-900 text-white border-2 border-stone-800 space-y-4 shadow-inner">
+            {/* LIGHT-THEME Barcode Scanner Viewport */}
+            <div className="p-5 rounded-3xl bg-gradient-to-br from-emerald-50/60 via-stone-50 to-amber-50/40 border-2 border-dashed border-emerald-300 space-y-4 shadow-xs">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-emerald-400 flex items-center gap-1.5 font-bold">
-                  <ScanBarcode size={16} />
+                <span className="text-emerald-900 flex items-center gap-1.5 font-bold">
+                  <ScanBarcode size={17} className="text-emerald-700" />
                   LECTOR DE BARRAS DE TAQUILLA
                 </span>
-                <span className="text-[11px] text-slate-400">Listo para escanear</span>
+                <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 px-2.5 py-0.5 rounded-full border border-emerald-300">
+                  Listo para escanear
+                </span>
               </div>
 
               {/* Barcode Input Form */}
@@ -312,14 +314,14 @@ export const POSTerminalModule: React.FC = () => {
                   value={scannedBarcodeInput}
                   onChange={e => setScannedBarcodeInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleScanAndActivate()}
-                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/60 border border-stone-700 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-stone-300 text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 shadow-2xs"
                 />
                 
                 <button
                   type="button"
                   onClick={() => handleScanAndActivate()}
                   disabled={!scannedBarcodeInput.trim() || isScanning}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition shadow-sm"
+                  className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition shadow-xs"
                 >
                   <Zap size={15} />
                   <span>{isScanning ? 'Activando...' : 'Activar Entrada'}</span>
@@ -327,15 +329,15 @@ export const POSTerminalModule: React.FC = () => {
               </div>
 
               {/* Quick 1-Click Physical Ticket Selector from Counter */}
-              <div className="pt-3 border-t border-stone-800 space-y-2">
+              <div className="pt-3 border-t border-stone-200/80 space-y-2">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400 font-medium">
+                  <span className="text-slate-700 font-semibold">
                     Entradas en el Mostrador ({selectedCategory.shortName}):
                   </span>
-                  <span className="text-amber-400 text-[10px] font-bold">Haz 1-clic para simular el escaneo</span>
+                  <span className="text-amber-800 text-[10px] font-bold">Haz 1-clic para simular el escaneo</span>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
                   {preEmittedStock.length === 0 ? (
                     <div className="text-[11px] text-slate-500 py-1">
                       No quedan entradas disponibles en talonario. Crea un lote en la sección de Talonarios.
@@ -349,10 +351,10 @@ export const POSTerminalModule: React.FC = () => {
                           setScannedBarcodeInput(t.serialNumber);
                           handleScanAndActivate(t.serialNumber);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-stone-800 hover:bg-emerald-900/80 border border-stone-700 hover:border-emerald-500 text-slate-200 text-[11px] font-mono transition flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 hover:border-emerald-400 border border-stone-300 text-slate-800 text-[11px] font-mono transition flex items-center gap-1.5 shadow-2xs font-semibold"
                         title="Simular escaneo de esta entrada física"
                       >
-                        <ScanBarcode size={12} className="text-emerald-400" />
+                        <ScanBarcode size={12} className="text-emerald-700" />
                         <span>{t.serialNumber}</span>
                       </button>
                     ))

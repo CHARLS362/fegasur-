@@ -11,7 +11,8 @@ import {
   RotateCcw, 
   Camera,
   DoorClosed,
-  History
+  History,
+  ScanBarcode
 } from 'lucide-react';
 
 export const AccessControlModule: React.FC = () => {
@@ -128,31 +129,31 @@ export const AccessControlModule: React.FC = () => {
               </span>
             </div>
 
-            {/* Visual Viewfinder Simulation */}
-            <div className="relative aspect-video rounded-2xl bg-stone-900 border-2 border-stone-800 overflow-hidden flex flex-col items-center justify-center p-6 shadow-inner">
+            {/* LIGHT Visual Viewfinder Simulation */}
+            <div className="relative aspect-video rounded-3xl bg-gradient-to-b from-stone-100 via-stone-50 to-emerald-50/40 border-2 border-dashed border-emerald-300 overflow-hidden flex flex-col items-center justify-center p-6 shadow-inner">
               
               {/* Corner targeting brackets */}
-              <div className="absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-emerald-400" />
-              <div className="absolute top-4 right-4 w-8 h-8 border-t-2 border-r-2 border-emerald-400" />
-              <div className="absolute bottom-4 left-4 w-8 h-8 border-b-2 border-l-2 border-emerald-400" />
-              <div className="absolute bottom-4 right-4 w-8 h-8 border-b-2 border-r-2 border-emerald-400" />
+              <div className="absolute top-5 left-5 w-8 h-8 border-t-2 border-l-2 border-emerald-600" />
+              <div className="absolute top-5 right-5 w-8 h-8 border-t-2 border-r-2 border-emerald-600" />
+              <div className="absolute bottom-5 left-5 w-8 h-8 border-b-2 border-l-2 border-emerald-600" />
+              <div className="absolute bottom-5 right-5 w-8 h-8 border-b-2 border-r-2 border-emerald-600" />
 
               {/* Laser Scan Line Animation */}
-              <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_rgba(52,211,153,0.8)] animate-pulse" />
+              <div className="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-gradient-to-r from-transparent via-emerald-600 to-transparent shadow-[0_0_8px_rgba(5,150,105,0.6)] animate-pulse" />
 
-              <div className="z-10 text-center space-y-2 text-white">
-                <Camera size={44} className="text-emerald-400 mx-auto opacity-80" />
-                <p className="text-sm font-bold text-slate-100">
+              <div className="z-10 text-center space-y-2 text-slate-800">
+                <ScanBarcode size={48} className="text-emerald-700 mx-auto opacity-90" />
+                <p className="text-sm font-bold text-slate-900">
                   PASA EL CÓDIGO QR O DE BARRAS POR EL LECTOR
                 </p>
-                <p className="text-xs text-slate-400">
-                  Respuesta instantánea para agilizar la cola de entrada
+                <p className="text-xs text-slate-500 font-medium">
+                  Validación instantánea y registro de entrada al recinto
                 </p>
               </div>
 
               {/* Big Status Overlay */}
               {lastScanResult && (
-                <div className={`absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center backdrop-blur-md transition-all duration-300 ${
+                <div className={`absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center backdrop-blur-xs transition-all duration-300 ${
                   lastScanResult.isValid
                     ? 'bg-emerald-950/95 text-emerald-100 border-2 border-emerald-400'
                     : 'bg-rose-950/95 text-rose-100 border-2 border-rose-500'
