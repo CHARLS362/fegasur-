@@ -4,16 +4,18 @@ import { TicketCategoryCode, Ticket } from '../../../types';
 import { formatCurrency } from '../../../utils/formatters';
 import { TicketPrintModal } from '../../ticket/TicketPrintModal';
 import { 
-  ShoppingBag, 
+  CreditCard, 
   Banknote, 
   Printer, 
   UserCheck, 
-  ScanBarcode, 
+  Scan, 
   ArrowRight, 
   Zap,
   CheckCircle2,
   AlertTriangle,
-  RotateCcw
+  Sun,
+  Moon,
+  Clock
 } from 'lucide-react';
 
 export const POSTerminalModule: React.FC = () => {
@@ -23,11 +25,15 @@ export const POSTerminalModule: React.FC = () => {
     activeShift, 
     closeShift, 
     activateTicketByBarcodeScan, 
-    setActiveModule 
+    setActiveModule,
+    isNightShiftActive,
+    currentTimeString
   } = useFegasur();
 
   // Workflow State
-  const [selectedCategoryCode, setSelectedCategoryCode] = useState<TicketCategoryCode>('VIP_GANADERO');
+  const [selectedCategoryCode, setSelectedCategoryCode] = useState<TicketCategoryCode>(
+    isNightShiftActive ? 'CONCIERTO_NOCHE' : 'GENERAL_FERIA'
+  );
   const [cashReceived, setCashReceived] = useState<number>(0);
   
   // Barcode input for physical ticket
@@ -84,54 +90,88 @@ export const POSTerminalModule: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4 animate-fadeIn text-slate-900">
+    <div className="space-y-5 animate-fadeIn pb-8 text-slate-800">
       
-      {/* Compact Top Bar */}
-      <div className="px-5 py-3 rounded-2xl bg-white border border-stone-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <Banknote size={18} />
+      {/* Top Banner Institucional */}
+      <div className="sis-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-700">
+            <CreditCard size={22} />
           </div>
           <div>
-            <h1 className="text-base sm:text-lg font-black font-display text-slate-900 tracking-tight leading-none">
-              Venta de Entradas en Efectivo & Activación con Código de Barras
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+                Terminal de Venta POS & Activación de Boletos
+              </h1>
+              <span className="px-2 py-0.5 rounded bg-blue-100 border border-blue-200 text-blue-900 text-[10px] font-bold">
+                Rol: Taquillero
+              </span>
+            </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              1. Selecciona la entrada • 2. Recibe el efectivo y entrega el vuelto • 3. Escanea el código de barras para habilitar el boleto
+              Cobro en efectivo en ventanilla y habilitación inmediata de boletos físicos para ingreso.
             </p>
           </div>
         </div>
 
-        {/* Cashier Shift Capsule & Actions */}
-        <div className="flex items-center gap-2">
-          <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs flex items-center gap-2">
+        {/* Info Cajero & Arqueo */}
+        <div className="flex items-center gap-2.5">
+          <div className="px-3.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-center gap-2">
             <UserCheck size={14} className="text-emerald-700" />
-            <span className="font-bold text-emerald-950">{activeShift.cashierName}</span>
-            <span className="text-[10px] text-slate-500 font-medium">({activeShift.posStation})</span>
+            <span className="font-bold text-slate-900">{activeShift.cashierName}</span>
+            <span className="text-[10px] text-slate-500 font-mono">({activeShift.posStation})</span>
           </div>
 
           <button
             onClick={() => setIsShiftModalOpen(true)}
-            className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-xs text-slate-800 font-bold transition shadow-2xs"
+            className="px-3.5 py-1.5 sis-btn-secondary text-xs font-semibold"
           >
-            Arqueo de Caja
+            Arqueo de Turno
           </button>
         </div>
       </div>
 
-      {/* 3-Column Balanced Dashboard (Grid 12 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        
-        {/* Column 1 (4/12): Step 1 - Category Selection */}
-        <div className="lg:col-span-4 p-4 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3 flex flex-col justify-between">
+      {/* Banner Informativo de Horario */}
+      <div className={`p-3.5 rounded-lg border flex items-center justify-between gap-3 text-xs ${
+        isNightShiftActive
+          ? 'bg-purple-50 border-purple-200 text-purple-950'
+          : 'bg-emerald-50 border-emerald-200 text-emerald-950'
+      }`}>
+        <div className="flex items-center gap-2">
+          {isNightShiftActive ? (
+            <Moon size={16} className="text-purple-700" />
+          ) : (
+            <Sun size={16} className="text-amber-600" />
+          )}
           <div>
-            <div className="flex items-center justify-between border-b border-stone-100 pb-2 mb-2.5">
+            <strong className="text-slate-900">
+              {isNightShiftActive ? 'RÉGIMEN NOCTURNO: CONCIERTOS EN VIVO' : 'RÉGIMEN DIURNO: FERIA DE EXPOSICIÓN GANADERA'}
+            </strong>
+            <span className="text-slate-600 ml-1.5">
+              {isNightShiftActive 
+                ? 'Venta de boletos de Concierto Estelar (17:00+). Las entradas de la feria diurna ya no son válidas.' 
+                : 'Venta de entradas General Feria y Niños/CONADIS. Válidas hasta las 17:00 hrs.'}
+            </span>
+          </div>
+        </div>
+
+        <div className="font-mono font-bold text-slate-800 text-xs shrink-0">
+          {currentTimeString}
+        </div>
+      </div>
+
+      {/* Grid de 3 Columnas del Flujo de Taquilla */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        
+        {/* Columna 1 (4/12): Paso 1 - Categoría */}
+        <div className="lg:col-span-4 sis-card p-5 space-y-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
               <div className="flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center">
+                <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[11px] flex items-center justify-center">
                   1
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Tipo de Entrada a Vender
+                  Tipo de Entrada a Cobrar
                 </h3>
               </div>
               <span className="text-[11px] text-slate-500 font-medium">
@@ -139,7 +179,7 @@ export const POSTerminalModule: React.FC = () => {
               </span>
             </div>
 
-            {/* Category Cards */}
+            {/* Lista de Categorías */}
             <div className="space-y-2">
               {categories.map(cat => {
                 const isSelected = selectedCategoryCode === cat.id;
@@ -152,15 +192,15 @@ export const POSTerminalModule: React.FC = () => {
                       setSelectedCategoryCode(cat.id);
                       setActivationResult(null);
                     }}
-                    className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
+                    className={`w-full p-3 rounded-lg border text-left transition flex items-center justify-between gap-3 ${
                       isSelected
-                        ? 'bg-amber-50/80 border-amber-500 ring-2 ring-amber-300/80 shadow-2xs'
-                        : 'bg-stone-50/70 border-stone-200 hover:border-stone-300 hover:bg-stone-50'
+                        ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-200 shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div 
-                        className="w-3 h-3 rounded-full shrink-0" 
+                        className="w-2.5 h-2.5 rounded-full shrink-0" 
                         style={{ backgroundColor: cat.colorScheme.primary }}
                       />
                       <div className="min-w-0">
@@ -168,18 +208,18 @@ export const POSTerminalModule: React.FC = () => {
                           <span className="text-xs font-bold text-slate-900 truncate">
                             {cat.name}
                           </span>
-                          <span className="text-[9px] px-1.5 py-0.2 rounded font-semibold bg-white border border-stone-200 text-slate-600 shrink-0">
+                          <span className="text-[9px] px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-600 font-semibold shrink-0">
                             {stockCount} un.
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-500 truncate">
-                          {cat.sectorName}
+                        <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                          {cat.validSchedule === 'DIURNO_HASTA_17' ? 'Válido hasta 17:00 hrs' : cat.validSchedule === 'NOCHE_CONCIERTO' ? 'Concierto (17:00+)' : 'Protocolo S/. 0'}
                         </p>
                       </div>
                     </div>
 
-                    <span className="text-sm font-black font-display text-emerald-950 shrink-0">
-                      {formatCurrency(cat.price)}
+                    <span className="text-sm font-bold font-mono text-slate-900 shrink-0">
+                      {cat.price === 0 ? 'S/. 0.00' : formatCurrency(cat.price)}
                     </span>
                   </button>
                 );
@@ -187,37 +227,37 @@ export const POSTerminalModule: React.FC = () => {
             </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-[11px] text-slate-600 font-medium flex items-center justify-between">
+          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600 font-medium flex items-center justify-between">
             <span>Entrada seleccionada:</span>
-            <span className="font-bold text-slate-900">{selectedCategory.shortName}</span>
+            <span className="font-bold text-slate-900">{selectedCategory.name}</span>
           </div>
         </div>
 
-        {/* Column 2 (3/12): Step 2 - 100% Cash Counter & Change Calculator */}
-        <div className="lg:col-span-3 p-4 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+        {/* Columna 2 (3/12): Paso 2 - Cobro y Vuelto */}
+        <div className="lg:col-span-3 sis-card p-5 space-y-4 flex flex-col justify-between">
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <div className="flex items-center gap-1.5">
-                <span className="w-5 h-5 rounded-full bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center">
+                <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[11px] flex items-center justify-center">
                   2
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                   Cobro en Efectivo
                 </h3>
               </div>
-              <span className="text-xs font-bold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                SOLO EFECTIVO
+              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                EFECTIVO POS
               </span>
             </div>
 
-            {/* Price Display */}
-            <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 text-center">
+            {/* Monto Total */}
+            <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-center">
               <span className="text-[10px] uppercase font-bold text-emerald-800 tracking-wider block">Total a Cobrar</span>
-              <span className="text-2xl font-black font-display text-emerald-950">{formatCurrency(ticketPrice)}</span>
+              <span className="text-2xl font-black font-mono text-emerald-950">{formatCurrency(ticketPrice)}</span>
             </div>
 
-            {/* Cash change calculator */}
-            <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2.5">
+            {/* Calculadora de Vuelto */}
+            <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-slate-700">Efectivo Recibido:</span>
                 <input
@@ -225,23 +265,23 @@ export const POSTerminalModule: React.FC = () => {
                   value={cashReceived || ''}
                   onChange={e => setCashReceived(Number(e.target.value))}
                   placeholder={`S/. ${ticketPrice.toFixed(2)}`}
-                  className="w-24 px-2 py-1 rounded-lg bg-white border border-stone-300 text-right font-bold text-xs text-slate-900 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200"
+                  className="w-24 px-2 py-1 sis-input text-right font-bold text-xs"
                 />
               </div>
 
-              {/* Quick Bills / Monedas Selector */}
+              {/* Billetes rápidos */}
               <div>
-                <span className="text-[10px] text-slate-500 font-medium block mb-1">Billetes Rápidos:</span>
+                <span className="text-[10px] text-slate-500 font-medium block mb-1">Billetes Frecuentes:</span>
                 <div className="grid grid-cols-4 gap-1">
                   {[ticketPrice, 20, 50, 100].map((val, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setCashReceived(val)}
-                      className={`py-1 rounded-lg border text-[10px] font-bold transition ${
+                      className={`py-1 rounded border text-[10px] font-bold transition ${
                         cashReceived === val 
-                          ? 'bg-emerald-700 border-emerald-700 text-white shadow-2xs' 
-                          : 'bg-white hover:bg-stone-100 border-stone-200 text-slate-700'
+                          ? 'bg-blue-600 border-blue-600 text-white shadow-2xs' 
+                          : 'bg-white hover:bg-slate-100 border-slate-200 text-slate-700'
                       }`}
                     >
                       S/. {val}
@@ -250,82 +290,82 @@ export const POSTerminalModule: React.FC = () => {
                 </div>
               </div>
 
-              {/* Change Calculation Display */}
-              <div className="flex items-center justify-between text-xs pt-2 border-t border-stone-200 font-mono">
-                <span className="text-slate-600 font-sans text-[11px] font-semibold">Vuelto al cliente:</span>
-                <span className="font-black text-amber-900 text-base">
+              {/* Vuelto */}
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200 font-mono">
+                <span className="text-slate-600 font-sans text-xs font-semibold">Vuelto al cliente:</span>
+                <span className="font-bold text-amber-800 text-sm">
                   {formatCurrency(changeGiven)}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-medium text-center">
-            Verifica los billetes antes de activar el boleto.
+          <div className="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[10px] text-amber-900 text-center font-medium">
+            Verifica el dinero antes de activar el boleto.
           </div>
         </div>
 
-        {/* Column 3 (5/12): Step 3 - Physical Ticket Barcode Scanner Viewport & Feedback */}
-        <div className="lg:col-span-5 p-4 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+        {/* Columna 3 (5/12): Paso 3 - Escáner de Boleto Físico */}
+        <div className="lg:col-span-5 sis-card p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
             <div className="flex items-center gap-1.5">
-              <span className="w-5 h-5 rounded-full bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-[11px] flex items-center justify-center">
                 3
               </span>
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                Escanear Código del Boleto Físico
+                Escanear & Habilitar Boleto Físico
               </h3>
             </div>
-            <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-              Listo para escanear
+            <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              Lector Listo
             </span>
           </div>
 
-          {/* Light-Theme Barcode Scanner Box */}
-          <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-50/60 via-stone-50 to-amber-50/30 border-2 border-dashed border-emerald-300 space-y-3">
+          {/* Caja del Escáner */}
+          <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-emerald-900 flex items-center gap-1 font-bold text-[11px]">
-                <ScanBarcode size={15} className="text-emerald-700" />
-                LECTOR ÓPTICO DE TAQUILLA
+              <span className="text-emerald-800 flex items-center gap-1 font-bold text-xs">
+                <Scan size={14} className="text-emerald-700" />
+                LECTURA DE CÓDIGO DE BARRAS
               </span>
-              <span className="text-[10px] text-slate-500 font-medium">Talonario: {selectedCategory.shortName}</span>
+              <span className="text-[10px] text-slate-500 font-medium">{selectedCategory.shortName}</span>
             </div>
 
-            {/* Input and Action */}
+            {/* Input y botón */}
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="Escanea código de barras o escribe número..."
+                placeholder="Escanea con pistola o tipea número..."
                 value={scannedBarcodeInput}
                 onChange={e => setScannedBarcodeInput(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleScanAndActivate()}
-                className="flex-1 px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 shadow-2xs"
+                className="flex-1 sis-input px-3 py-1.5 text-xs font-mono"
               />
               
               <button
                 type="button"
                 onClick={() => handleScanAndActivate()}
                 disabled={!scannedBarcodeInput.trim() || isScanning}
-                className="px-4 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:opacity-40 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition shadow-2xs"
+                className="px-4 py-1.5 sis-btn-primary disabled:opacity-40 text-xs font-bold flex items-center gap-1 shadow-xs"
               >
                 <Zap size={14} />
                 <span>{isScanning ? 'Activando...' : 'Activar'}</span>
               </button>
             </div>
 
-            {/* Quick 1-Click Physical Ticket Selector from Counter */}
-            <div className="pt-2 border-t border-stone-200 space-y-1.5">
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="text-slate-600 font-medium">
-                  Boletos disponibles en mano:
+            {/* Boletos disponibles en mano para clic rápido */}
+            <div className="pt-2 border-t border-slate-200 space-y-1.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-slate-600">
+                  Boletos disponibles en talonario:
                 </span>
-                <span className="text-amber-800 font-bold">1-clic para simular escaneo</span>
+                <span className="text-amber-800 font-bold text-[10px]">1-clic para simular escaneo</span>
               </div>
 
-              <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+              <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto pr-1">
                 {preEmittedStock.length === 0 ? (
-                  <div className="text-[10px] text-slate-400 py-1">
-                    No quedan boletos en talonario. Solicita lotes al Administrador.
+                  <div className="text-xs text-slate-400 py-1">
+                    No quedan boletos en este talonario. Emite más en el panel de Administrador.
                   </div>
                 ) : (
                   preEmittedStock.slice(0, 6).map(t => (
@@ -336,10 +376,10 @@ export const POSTerminalModule: React.FC = () => {
                         setScannedBarcodeInput(t.serialNumber);
                         handleScanAndActivate(t.serialNumber);
                       }}
-                      className="px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 hover:border-emerald-400 border border-stone-300 text-slate-800 text-[10px] font-mono transition flex items-center gap-1 shadow-2xs font-semibold"
+                      className="px-2 py-1 rounded bg-white hover:bg-emerald-50 hover:border-emerald-400 border border-slate-300 text-slate-800 text-xs font-mono transition flex items-center gap-1 font-semibold"
                       title="Simular escaneo de este boleto físico"
                     >
-                      <ScanBarcode size={10} className="text-emerald-700" />
+                      <Scan size={10} className="text-emerald-700" />
                       <span>{t.serialNumber}</span>
                     </button>
                   ))
@@ -350,7 +390,7 @@ export const POSTerminalModule: React.FC = () => {
 
           {/* Feedback Card */}
           {activationResult && (
-            <div className={`p-3 rounded-xl border transition-all animate-fadeIn ${
+            <div className={`p-3.5 rounded-lg border transition-all animate-fadeIn ${
               activationResult.success
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
                 : 'bg-rose-50 border-rose-300 text-rose-950'
@@ -364,17 +404,17 @@ export const POSTerminalModule: React.FC = () => {
 
                 <div className="space-y-0.5 flex-1">
                   <h4 className="text-xs font-bold uppercase tracking-wider">
-                    {activationResult.success ? '¡Entrada Cobrada y Activada en Efectivo!' : 'Error de Activación'}
+                    {activationResult.success ? '¡Entrada Cobrada y Activada en Taquilla!' : 'Error de Activación'}
                   </h4>
-                  <p className="text-[11px] font-medium">
+                  <p className="text-xs text-slate-700">
                     {activationResult.message}
                   </p>
 
                   {activationResult.ticket && (
-                    <div className="mt-1.5 pt-1.5 border-t border-emerald-200 font-mono text-[10px] flex items-center justify-between gap-1">
-                      <span>FOLIO: <strong>{activationResult.ticket.serialNumber}</strong></span>
+                    <div className="mt-1.5 pt-1.5 border-t border-emerald-200 font-mono text-xs flex items-center justify-between gap-1">
+                      <span>SERIE: <strong>{activationResult.ticket.serialNumber}</strong></span>
                       <span className="px-2 py-0.2 rounded bg-emerald-200 text-emerald-950 font-bold text-[9px]">
-                        LISTO PARA PUERTA
+                        HABILITADO PARA PUERTA
                       </span>
                     </div>
                   )}
@@ -382,14 +422,14 @@ export const POSTerminalModule: React.FC = () => {
               </div>
 
               {activationResult.success && activationResult.ticket && (
-                <div className="mt-2 pt-2 border-t border-emerald-200 flex items-center gap-2">
+                <div className="mt-2.5 pt-2.5 border-t border-emerald-200 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setPrintModalTickets([activationResult.ticket!]);
                       setIsPrintModalOpen(true);
                     }}
-                    className="flex-1 py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-950 text-xs font-bold flex items-center justify-center gap-1 transition"
+                    className="flex-1 py-1.5 sis-btn-secondary text-xs font-bold flex items-center justify-center gap-1"
                   >
                     <Printer size={13} />
                     <span>Ver Comprobante</span>
@@ -398,7 +438,7 @@ export const POSTerminalModule: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActiveModule('ACCESS')}
-                    className="flex-1 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1 transition shadow-2xs"
+                    className="flex-1 py-1.5 sis-btn-primary text-xs font-bold flex items-center justify-center gap-1 shadow-xs"
                   >
                     <span>Probar en Puerta</span>
                     <ArrowRight size={13} />
@@ -412,30 +452,30 @@ export const POSTerminalModule: React.FC = () => {
 
       </div>
 
-      {/* Cashier Shift Modal */}
+      {/* Modal de Cierre / Arqueo de Turno */}
       {isShiftModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white border border-stone-300 rounded-2xl p-5 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold font-display text-slate-900">
-              Arqueo de Efectivo en Caja
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-5 shadow-2xl space-y-4 text-slate-800">
+            <h3 className="text-base font-bold text-slate-900">
+              Arqueo de Efectivo en Caja POS
             </h3>
 
-            <div className="space-y-2 text-xs text-slate-800">
-              <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                <span className="text-slate-600">Cajero en turno:</span>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500">Cajero en turno:</span>
                 <span className="font-bold text-slate-900">{activeShift.cashierName}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                <span className="text-slate-600">Fondo Inicial en Efectivo:</span>
-                <span className="text-slate-900 font-bold">{formatCurrency(activeShift.initialCash)}</span>
+              <div className="flex justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500">Fondo Inicial:</span>
+                <span className="text-slate-900 font-bold font-mono">{formatCurrency(activeShift.initialCash)}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200">
-                <span className="text-slate-600">Total Recaudado en Efectivo:</span>
-                <span className="text-emerald-900 font-bold">{formatCurrency(activeShift.totalCashSales)}</span>
+              <div className="flex justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500">Recaudación en Efectivo:</span>
+                <span className="text-emerald-800 font-bold font-mono">{formatCurrency(activeShift.totalCashSales)}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm">
-                <span className="text-slate-700 font-semibold">Total de Boletos Vendidos:</span>
-                <span className="font-bold text-amber-900">{activeShift.totalTicketsSold} entradas</span>
+              <div className="flex justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <span className="text-slate-500">Total Boletos Vendidos:</span>
+                <span className="font-bold text-amber-800 font-mono">{activeShift.totalTicketsSold} entradas</span>
               </div>
             </div>
 
@@ -443,7 +483,7 @@ export const POSTerminalModule: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsShiftModalOpen(false)}
-                className="flex-1 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-semibold text-slate-700 transition border border-stone-300"
+                className="flex-1 py-2 sis-btn-secondary text-xs font-semibold"
               >
                 Volver a Ventanilla
               </button>
@@ -453,7 +493,7 @@ export const POSTerminalModule: React.FC = () => {
                   closeShift();
                   setIsShiftModalOpen(false);
                 }}
-                className="flex-1 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-xs font-bold text-white transition shadow-2xs"
+                className="flex-1 py-2 sis-btn-danger text-xs font-bold shadow-xs"
               >
                 Cerrar Turno (Arqueo)
               </button>

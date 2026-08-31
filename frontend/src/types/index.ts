@@ -1,6 +1,14 @@
 export type TicketStatus = 'PRE_EMITIDO' | 'ACTIVADO' | 'INGRESADO' | 'DADO_DE_BAJA';
 
-export type TicketCategoryCode = 'VIP_GANADERO' | 'GENERAL_ADULTO' | 'NINOS_ADULTO_MAYOR' | 'VEHICULAR_RUEDO' | 'DELEGACION_EXTERIOR';
+// Tipos de entrada según reglas de negocio de FEGASUR 2026:
+// 1. Feria Diurna: General Adulto y Niños/CONADIS/Adulto Mayor (Válidos hasta las 17:00 hrs)
+// 2. Invitación Autoridades: Pase oficial sin costo (S/. 0.00)
+// 3. Conciertos Nocturnos: Tarifa especial a partir de las 17:00 hrs
+export type TicketCategoryCode = 
+  | 'GENERAL_FERIA' 
+  | 'PREFERENCIAL_FERIA' 
+  | 'AUTORIDAD_INVITACION' 
+  | 'CONCIERTO_NOCHE';
 
 export interface TicketCategory {
   id: TicketCategoryCode;
@@ -13,10 +21,15 @@ export interface TicketCategory {
     badgeBg: string;
     badgeText: string;
     accent: string;
+    glow: string;
   };
   allowedGates: string[];
   sectorName: string;
   description: string;
+  validSchedule: 'DIURNO_HASTA_17' | 'NOCHE_CONCIERTO' | 'TODO_HORARIO';
+  isInvitation?: boolean;
+  validFromTime: string; // e.g. "08:00"
+  validToTime: string;   // e.g. "17:00" o "23:59"
 }
 
 export interface Ticket {
@@ -30,7 +43,17 @@ export interface Ticket {
   shortHash: string;
   createdAt: string;
   
-  // Lifecycle tracking
+  // Reglas de horario
+  validSchedule: 'DIURNO_HASTA_17' | 'NOCHE_CONCIERTO' | 'TODO_HORARIO';
+  
+  // Invitaciones de autoridades (S/. 0.00)
+  isInvitation?: boolean;
+  recipientName?: string;
+  recipientInstitution?: string;
+  recipientDni?: string;
+  notes?: string;
+  
+  // Ciclo de vida y auditoría
   activatedAt?: string;
   activatedByCashier?: string;
   posPaymentMethod?: PaymentMethod;
@@ -96,7 +119,15 @@ export interface Gate {
 export interface ScanValidationResult {
   isValid: boolean;
   ticket?: Ticket;
-  code: 'ACCESS_GRANTED' | 'NOT_ACTIVATED' | 'ALREADY_USED' | 'REVOKED' | 'NOT_FOUND' | 'WRONG_GATE';
+  code: 
+    | 'ACCESS_GRANTED' 
+    | 'NOT_ACTIVATED' 
+    | 'ALREADY_USED' 
+    | 'REVOKED' 
+    | 'NOT_FOUND' 
+    | 'WRONG_GATE'
+    | 'EXPIRED_DAY_TIME'
+    | 'NIGHT_ONLY_TICKET';
   title: string;
   message: string;
   timestamp: string;
@@ -106,7 +137,14 @@ export interface ScanValidationResult {
 export interface LedgerEntry {
   id: string;
   timestamp: string;
-  action: 'BATCH_GENERATED' | 'TICKET_ACTIVATED' | 'TICKET_CONSUMED' | 'TICKET_REVOKED' | 'SHIFT_OPENED' | 'SHIFT_CLOSED';
+  action: 
+    | 'BATCH_GENERATED' 
+    | 'INVITATION_ISSUED'
+    | 'TICKET_ACTIVATED' 
+    | 'TICKET_CONSUMED' 
+    | 'TICKET_REVOKED' 
+    | 'SHIFT_OPENED' 
+    | 'SHIFT_CLOSED';
   actor: string;
   serialNumber?: string;
   batchId?: string;
@@ -115,16 +153,67 @@ export interface LedgerEntry {
   currentHash: string;
 }
 
-export type SystemModule = 'DESIGNER' | 'POS' | 'ACCESS' | 'LEDGER';
+export type SystemModule = 'DASHBOARD' | 'DESIGNER' | 'INVITATIONS' | 'POS' | 'ACCESS' | 'LEDGER';
 
-// Roles in the System
+// Roles y Autenticación del Sistema
 export type UserRole = 'ADMIN' | 'CASHIER' | 'GATE_CONTROLLER';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  fullName: string;
+  role: UserRole;
+  avatar?: string;
+  pin?: string;
+  stationName?: string;
+}
+
+export interface PhysicalBatchRecord {
+  id: string;
+  batchId: string;
+  actNumber: string;
+  custodianName: string;
+  categoryCode: TicketCategoryCode;
+  prefix: string;
+  startNumber: number;
+  endNumber: number;
+  count: number;
+  unitPrice: number;
+  totalAssetValue: number;
+  registeredAt: string;
+  registeredBy: string;
+  notes?: string;
+  ledgerHash?: string;
+}
 
 export interface RoleConfig {
   id: UserRole;
   name: string;
   tagline: string;
   badgeLabel: string;
+  iconName: string;
   allowedModules: SystemModule[];
   defaultModule: SystemModule;
+}
+
+export interface HourlyTrafficData {
+  hourLabel: string;
+  hourNum: number;
+  general: number;
+  preferencial: number;
+  invitados: number;
+  concierto: number;
+  total: number;
+  isNightShift: boolean;
+}
+
+export interface DailyTrafficData {
+  dayName: string;
+  dateStr: string;
+  entries: number;
+  generalCount: number;
+  preferencialCount: number;
+  invitadosCount: number;
+  conciertoCount: number;
+  isToday?: boolean;
 }

@@ -25,7 +25,7 @@ Thumbs.db
 .env.test.local
 .env.production.local
 
-# IDE
+# IDE & AI Tools
 .idea
 .vscode
 *.suo
@@ -33,3 +33,5 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+.agents/
+.antigravity/

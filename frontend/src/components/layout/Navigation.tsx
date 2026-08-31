@@ -2,10 +2,12 @@ import React from 'react';
 import { useFegasur } from '../../context/FegasurContext';
 import { SystemModule } from '../../types';
 import { 
-  Printer, 
-  ShoppingBag, 
-  DoorOpen, 
-  BarChart3
+  Sliders, 
+  CreditCard, 
+  Scan, 
+  FileText,
+  Award,
+  Activity
 } from 'lucide-react';
 
 export const Navigation: React.FC = () => {
@@ -21,24 +23,29 @@ export const Navigation: React.FC = () => {
     icon: React.ReactNode; 
   }[] = [
     {
+      id: 'DESIGNER',
+      title: 'Administración & Lotes',
+      icon: <Sliders size={16} />
+    },
+    {
+      id: 'INVITATIONS',
+      title: 'Pases de Invitación / Autoridades (S/. 0.00)',
+      icon: <Award size={16} />
+    },
+    {
       id: 'POS',
-      title: 'Venta en Taquilla',
-      icon: <ShoppingBag size={15} />
+      title: 'Venta en Taquilla POS',
+      icon: <CreditCard size={16} />
     },
     {
       id: 'ACCESS',
-      title: 'Control de Puertas',
-      icon: <DoorOpen size={15} />
-    },
-    {
-      id: 'DESIGNER',
-      title: 'Talonarios e Impresión',
-      icon: <Printer size={15} />
+      title: 'Control Puerta Principal & Aforo',
+      icon: <Scan size={16} />
     },
     {
       id: 'LEDGER',
-      title: 'Reportes y Finanzas',
-      icon: <BarChart3 size={15} />
+      title: 'Libro Mayor & Auditoría',
+      icon: <FileText size={16} />
     }
   ];
 
@@ -48,12 +55,12 @@ export const Navigation: React.FC = () => {
   );
 
   return (
-    <div className="w-full bg-white border-b border-stone-200">
-      <div className="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
-        <nav className="flex items-center justify-between">
+    <div className="w-full bg-white border-b border-slate-200 shadow-2xs">
+      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
+        <nav className="flex items-center justify-between overflow-x-auto no-scrollbar">
           
-          {/* Classic Minimalist Tabs */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          {/* Pestañas Tradicionales de Sistema de Información */}
+          <div className="flex items-center gap-1">
             {authorizedNavItems.map(item => {
               const isActive = activeModule === item.id;
               
@@ -61,33 +68,26 @@ export const Navigation: React.FC = () => {
                 <button
                   key={item.id}
                   onClick={() => setActiveModule(item.id)}
-                  className={`relative py-3.5 px-4 text-xs font-semibold flex items-center gap-2 transition-colors select-none ${
+                  className={`relative py-3 px-4 text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap select-none border-b-2 ${
                     isActive
-                      ? 'text-emerald-950 font-bold'
-                      : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                      ? 'border-blue-600 text-blue-700 bg-blue-50/50'
+                      : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  <span className={`transition-colors ${isActive ? 'text-emerald-800' : 'text-stone-400'}`}>
+                  <span className={isActive ? 'text-blue-600' : 'text-slate-500'}>
                     {item.icon}
                   </span>
 
-                  <span className="tracking-tight text-xs">
-                    {item.title}
-                  </span>
-
-                  {/* Classic Minimalist Underline */}
-                  {isActive && (
-                    <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-emerald-800 rounded-t-sm" />
-                  )}
+                  <span>{item.title}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Clean Subtle Status */}
-          <div className="hidden md:flex items-center gap-2 text-xs text-stone-600 font-medium">
-            <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-            <span>Sistema en Línea</span>
+          {/* Indicador de Conexión del Nodo */}
+          <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500 font-medium">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>Base de Datos: Sincronizada</span>
           </div>
 
         </nav>

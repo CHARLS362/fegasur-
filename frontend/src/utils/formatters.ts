@@ -6,6 +6,10 @@ export function formatCurrency(amount: number): string {
   }).format(amount);
 }
 
+export function formatNumber(num: number): string {
+  return new Intl.NumberFormat('es-PE').format(num);
+}
+
 export function formatDateTime(isoString: string): string {
   try {
     const date = new Date(isoString);
